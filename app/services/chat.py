@@ -97,7 +97,7 @@ def send_message(
 ) -> dict:
     idol = get_idol(connection, idol_id)
     if idol is None:
-        raise HTTPException(status_code=400, detail="아이돌을 찾을 수 없습니다")
+        raise HTTPException(status_code=404, detail="아이돌을 찾을 수 없습니다")
     if _is_private_contact_request(content):
         reply = _private_contact_reply(idol)
         save_turn(connection, user_id, idol_id, content, reply, None, datetime.now(KST))
