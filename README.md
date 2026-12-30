@@ -245,7 +245,7 @@ idol-chatbot/
 
 - [x] PR 에서 검사가 실패하고 병합할 수 없는 화면을 캡처해 `outputs/` 에 저장하기
 - [x] 실패한 로그를 읽고, 내 컴퓨터에서 `uv run pytest` 로 같은 실패를 확인한 뒤, 틀리게 바꾼 코드를 되돌리고 commit 해 push 하기
-- [ ] 검사가 통과한 화면을 캡처해 `outputs/` 에 저장하고, 05절의 기록과 06절의 확인까지 commit 해 push 하기
+- [x] 검사가 통과한 화면을 캡처해 `outputs/` 에 저장하고, 05절의 기록과 06절의 확인까지 commit 해 push 하기
 - [ ] PR 을 병합하고, 저장소의 **Actions** 탭에서 main 에서 새로 실행된 검사도 통과하는지 보기
 - [ ] 터미널에서 `git switch main`, `git pull` 로 병합된 main 받기
 
@@ -306,9 +306,10 @@ idol-chatbot/
 
 ### 3단계 CI
 - 정한 워크플로 설계와 이유: main을 대상으로 PR을 열거나 새 commit을 올리거나 다시 열 때, 그리고 main에 push할 때 실행한다. 처음에는 paths 필터를 두지 않아 필수 검사가 건너뛰어지는 일을 막는다. 한 job에서 저장소 checkout, Python 3.12와 uv 준비, uv.lock 기준 의존성 설치를 한 뒤 uv run ruff check, uv run ruff format --check, uv run mypy app, uv run pytest를 차례로 실행한다. 포맷·린트 명령은 파일을 자동 수정하지 않게 하고, 테스트는 가짜 에이전트와 임시 DB를 사용하므로 API 키나 .env 없이 돌린다. 워크플로 권한은 저장소 읽기로 제한한다. main의 branch protection 또는 ruleset에서 이 job의 고유한 상태 검사명을 필수로 지정해 실패하면 PR을 병합할 수 없게 한다. merge queue를 사용할 경우에는 merge_group 트리거도 추가한다. 액션 버전은 구현할 때 공식 Releases에서 확인한다.
-- PR 주소:
-- 실패한 step 과 로그에서 찾은 줄:
-- 고친 방법:
+- PR 주소: https://github.com/asong9710/sesac-idol/pull/1
+- 실패한 step 과 로그에서 찾은 줄: 테스트` step의 `uv run pytest`. 
+  `tests/test_chat_api.py:61`에서 `assert 400 == 404`가 실패했고, 결과는 `1 failed, 20 passed`였다.
+- 고친 방법: 없는 아이돌 요청의 상태 코드를 400에서 명세에 맞는 404로 되돌렸다.
 
 ### 심화에서 한 것
 - 고른 심화:
@@ -319,10 +320,10 @@ idol-chatbot/
 
 마친 항목은 `[ ]` 안에 알파벳 `v`를 적어 `[v]`로 바꿉니다.
 
-- [ ] 테스트 설계가 `docs/test-plan.md` 에 있고, 표의 항목마다 테스트가 있습니다
-- [ ] 1~3단계의 기술적 의사결정과 틀린 코드를 찾은 결과를 내 말로 적었습니다
-- [ ] 테스트가 API 키와 Codex 없이 통과하고, `idol.db` 를 만들지 않습니다
-- [ ] PR 의 검사가 통과했고, 실패한 화면과 통과한 화면의 캡처가 `outputs/` 에 있습니다
-- [ ] `.env`, `idol.db`, `photos/` 를 GitHub 저장소에 올리지 않았습니다
+- [x] 테스트 설계가 `docs/test-plan.md` 에 있고, 표의 항목마다 테스트가 있습니다
+- [x] 1~3단계의 기술적 의사결정과 틀린 코드를 찾은 결과를 내 말로 적었습니다
+- [x] 테스트가 API 키와 Codex 없이 통과하고, `idol.db` 를 만들지 않습니다
+- [x] PR 의 검사가 통과했고, 실패한 화면과 통과한 화면의 캡처가 `outputs/` 에 있습니다
+- [x] `.env`, `idol.db`, `photos/` 를 GitHub 저장소에 올리지 않았습니다
 
 PR 을 병합한 뒤 내 `idol-chatbot` 저장소의 주소(예: `https://github.com/사용자이름/idol-chatbot`)를 플로우업 22차 과제에 제출합니다.
