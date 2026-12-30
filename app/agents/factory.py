@@ -3,15 +3,17 @@ from typing import Any
 from langchain.agents import create_agent
 from langchain.agents.middleware import ModelCallLimitMiddleware
 from langchain_upstage import ChatUpstage
+from langgraph.graph.state import CompiledStateGraph
 
 from app.agents.context import AgentContext
 from app.agents.prompts import idol_system_prompt
 from app.agents.tools import find_upcoming_schedule, remember_fan, send_photo
 
 TOOLS = [find_upcoming_schedule, remember_fan, send_photo]
+AgentGraph = CompiledStateGraph[Any, AgentContext, Any, Any]
 
 
-def build_agents(settings: Any, idols: list[dict]) -> dict[int, Any]:
+def build_agents(settings: Any, idols: list[dict]) -> dict[int, AgentGraph]:
     model = ChatUpstage(
         model="solar-mini-4-5",
         api_key=settings.upstage_api_key.get_secret_value(),

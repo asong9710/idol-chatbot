@@ -2,7 +2,9 @@ import sqlite3
 from datetime import datetime, timezone
 
 
-def list_schedules(connection: sqlite3.Connection, idol_id: int | None, start: str | None, end: str | None) -> list[dict]:
+def list_schedules(
+    connection: sqlite3.Connection, idol_id: int | None, start: str | None, end: str | None
+) -> list[dict]:
     query = "SELECT id, idol_id, title, kind, starts_at FROM schedules WHERE 1 = 1"
     parameters: list[object] = []
     if idol_id is not None:
@@ -16,15 +18,11 @@ def list_schedules(connection: sqlite3.Connection, idol_id: int | None, start: s
 
 
 def schedules_for_idol(connection: sqlite3.Connection, idol_id: int) -> list[dict]:
-    rows = connection.execute(
-        "SELECT starts_at FROM schedules WHERE idol_id = ?", (idol_id,)
-    ).fetchall()
+    rows = connection.execute("SELECT starts_at FROM schedules WHERE idol_id = ?", (idol_id,)).fetchall()
     return [dict(row) for row in rows]
 
 
-def add_schedule(
-    connection: sqlite3.Connection, idol_id: int, title: str, kind: str, starts_at: str
-) -> dict:
+def add_schedule(connection: sqlite3.Connection, idol_id: int, title: str, kind: str, starts_at: str) -> dict:
     cursor = connection.execute(
         "INSERT INTO schedules (idol_id, title, kind, starts_at) VALUES (?, ?, ?, ?)",
         (idol_id, title, kind, starts_at),

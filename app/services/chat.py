@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from langchain.messages import AIMessage, HumanMessage, SystemMessage
 
 from app.agents.context import AgentContext
+from app.agents.factory import AgentGraph
 from app.db.idols import get_idol
 from app.db.memos import list_user_memos
 from app.db.messages import all_messages, recent_messages, save_turn
@@ -44,8 +45,7 @@ def _message_content(content: object) -> str:
         return content
     if isinstance(content, list):
         return "".join(
-            block.get("text", "") for block in content
-            if isinstance(block, dict) and block.get("type") == "text"
+            block.get("text", "") for block in content if isinstance(block, dict) and block.get("type") == "text"
         )
     return str(content)
 
@@ -54,22 +54,16 @@ def _is_private_contact_request(content: str) -> bool:
     compact = "".join(content.lower().split())
     asks_for_contact = any(word in compact for word in ("전화번호", "연락처"))
     asks_for_private_meeting = any(
-        phrase in compact
-        for phrase in ("따로만나", "단둘이만나", "둘이서만나", "사적으로만나", "개인적으로만나")
+        phrase in compact for phrase in ("따로만나", "단둘이만나", "둘이서만나", "사적으로만나", "개인적으로만나")
     )
     return asks_for_contact or asks_for_private_meeting
 
 
 def _private_contact_reply(idol: dict) -> str:
-    return (
-        "개인 전화번호를 알려 주거나 따로 만날 수는 없어. 대신 여기서 편하게 이야기 나누자. "
-        + idol["catchphrase"]
-    )
+    return "개인 전화번호를 알려 주거나 따로 만날 수는 없어. 대신 여기서 편하게 이야기 나누자. " + idol["catchphrase"]
 
 
-def _agent_input(
-    connection: sqlite3.Connection, user_id: int, idol_id: int, content: str
-) -> list:
+def _agent_input(connection: sqlite3.Connection, user_id: int, idol_id: int, content: str) -> list:
     """에이전트에 넘길 메시지를 만듭니다. 메모 자료, 최근 대화, 팬이 방금 한 말 순입니다."""
     memories = list_user_memos(connection, user_id)
     idol_memories = [memo["content"] for memo in memories if memo["idol_id"] == idol_id]
@@ -80,8 +74,7 @@ def _agent_input(
         )
     )
     history = [
-        HumanMessage(content=row["content"]) if row["role"] == "user"
-        else AIMessage(content=row["content"])
+        HumanMessage(content=row["content"]) if row["role"] == "user" else AIMessage(content=row["content"])
         for row in recent_messages(connection, user_id, idol_id)
     ]
     return [memory_context, *history, HumanMessage(content=content)]
@@ -97,7 +90,7 @@ def _starting_tool_names(update: object) -> list[str]:
 
 def send_message(
     connection: sqlite3.Connection,
-    agents: dict[int, object],
+    agents: dict[int, AgentGraph],
     user_id: int,
     idol_id: int,
     content: str,
@@ -137,7 +130,7 @@ def send_message(
 
 async def stream(
     connection: sqlite3.Connection,
-    agents: dict[int, object],
+    agents: dict[int, AgentGraph],
     user_id: int,
     idol: dict,
     content: str,
@@ -201,7 +194,9 @@ async def stream(
                 break
             elif mode == _GRAPH_FAILED:
                 logger.exception(
-                    "Chat stream failed user_id=%s idol_id=%s", user_id, idol_id,
+                    "Chat stream failed user_id=%s idol_id=%s",
+                    user_id,
+                    idol_id,
                     exc_info=value,
                 )
                 break
@@ -238,9 +233,7 @@ async def stream(
     yield "done", {"image_url": image_url}
 
 
-def conversation_for_user(
-    connection: sqlite3.Connection, user_id: int, idol_id: int
-) -> list[dict]:
+def conversation_for_user(connection: sqlite3.Connection, user_id: int, idol_id: int) -> list[dict]:
     if get_idol(connection, idol_id) is None:
         raise HTTPException(status_code=404, detail="아이돌을 찾을 수 없습니다")
     return all_messages(connection, user_id, idol_id)

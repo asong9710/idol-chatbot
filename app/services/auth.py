@@ -23,13 +23,13 @@ def signup(connection: sqlite3.Connection, username: str, password: str, nicknam
 def login(connection: sqlite3.Connection, username: str, password: str) -> dict:
     user = get_user_by_username(connection, username)
     if user is None or not verify_password(password, user["password_hash"]):
-        raise HTTPException(status_code=401, detail="아이디 또는 비밀번호가 올바르지 않습니다",
-                            headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(
+            status_code=401, detail="아이디 또는 비밀번호가 올바르지 않습니다", headers={"WWW-Authenticate": "Bearer"}
+        )
     token = create_access_token()
     save_access_token(connection, hash_access_token(token), user["id"])
     return {"access_token": token, "token_type": "bearer"}
 
 
 def public_user(user: dict) -> dict:
-    return {"id": user["id"], "username": user["username"],
-            "nickname": user["nickname"], "role": user["role"]}
+    return {"id": user["id"], "username": user["username"], "nickname": user["nickname"], "role": user["role"]}

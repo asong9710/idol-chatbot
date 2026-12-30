@@ -41,8 +41,7 @@ def read_messages(
     return conversation_for_user(connection, user["id"], idol_id)
 
 
-@router.post("/stream", response_class=EventSourceResponse,
-             responses={503: {"description": "모델 답변 실패"}})
+@router.post("/stream", response_class=EventSourceResponse, responses={503: {"description": "모델 답변 실패"}})
 async def stream_message(
     connection: Db,
     user: CurrentUser,
