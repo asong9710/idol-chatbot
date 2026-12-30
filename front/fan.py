@@ -64,7 +64,8 @@ def chat_bubble(role: str, body_html: str, avatar: str | None = None) -> str:
         return f"<div class='chat-row me'><div class='chat-bubble'>{body_html}</div></div>"
     face = (
         f"<div class='chat-avatar' style=\"background-image: url('{escape(avatar, quote=True)}')\"></div>"
-        if avatar else ""
+        if avatar
+        else ""
     )
     return f"<div class='chat-row idol'>{face}<div class='chat-bubble'>{body_html}</div></div>"
 
@@ -109,8 +110,7 @@ hero_name = escape(profile["name"])
 catchphrase = escape(profile.get("catchphrase", "오늘은 어떤 이야기 나눌까?"))
 world = escape(profile.get("world", ""))
 st.markdown(
-    f"<section class='lake-hero'><h1>{hero_name}와 옥탑방에서</h1>"
-    f"<p>{catchphrase}</p><p>{world}</p></section>",
+    f"<section class='lake-hero'><h1>{hero_name}와 옥탑방에서</h1><p>{catchphrase}</p><p>{world}</p></section>",
     unsafe_allow_html=True,
 )
 image_urls = [image_url(path) for path in profile.get("image_urls", [])]
@@ -151,9 +151,7 @@ with chat_tab:
 
     if pending_chat and pending_chat["idol_id"] == profile["id"]:
         st.markdown(
-            "<div class='chat-log'>"
-            + chat_bubble("user", message_body(pending_chat["content"]))
-            + "</div>",
+            "<div class='chat-log'>" + chat_bubble("user", message_body(pending_chat["content"])) + "</div>",
             unsafe_allow_html=True,
         )
         notice_box = st.empty()
@@ -181,21 +179,15 @@ with chat_tab:
                     # 안내를 여러 번 보내는 건 사진뿐이라, 두 번째부터 긴 대기를 알립니다
                     if status_count == 2:
                         notice_box.caption(
-                            "사진은 1분쯤 걸려요. "
-                            "기다리는 동안 다른 탭을 누르면 대화가 저장되지 않아요."
+                            "사진은 1분쯤 걸려요. 기다리는 동안 다른 탭을 누르면 대화가 저장되지 않아요."
                         )
-                    draw_reply(
-                        f"<span class='chat-status'>🎸 {escape(payload['text'])}</span> "
-                        + TYPING_DOTS
-                    )
+                    draw_reply(f"<span class='chat-status'>🎸 {escape(payload['text'])}</span> " + TYPING_DOTS)
                 elif name == "token":
                     pieces.append(payload["text"])
                     draw_reply(message_body("".join(pieces)) + " " + TYPING_DOTS)
                 elif name == "done":
                     notice_box.empty()
-                    draw_reply(
-                        message_body("".join(pieces), image_url(payload.get("image_url")))
-                    )
+                    draw_reply(message_body("".join(pieces), image_url(payload.get("image_url"))))
                     done = True
         except (ApiError, ApiConnectionError) as error:
             st.session_state["chat_error"] = str(error)

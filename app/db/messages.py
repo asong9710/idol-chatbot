@@ -2,9 +2,7 @@ import sqlite3
 from datetime import datetime
 
 
-def recent_messages(
-    connection: sqlite3.Connection, user_id: int, idol_id: int, limit: int = 10
-) -> list[dict]:
+def recent_messages(connection: sqlite3.Connection, user_id: int, idol_id: int, limit: int = 10) -> list[dict]:
     rows = connection.execute(
         """SELECT role, content, image_url FROM messages
            WHERE user_id = ? AND idol_id = ? ORDER BY id DESC LIMIT ?""",

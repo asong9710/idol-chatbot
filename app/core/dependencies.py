@@ -1,11 +1,11 @@
 import sqlite3
 from collections.abc import Iterator
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import Depends, HTTPException, Path, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.agents.factory import build_agents
+from app.agents.factory import AgentGraph, build_agents
 from app.core.config import Settings
 from app.core.security import hash_access_token
 from app.db.auth import get_user_by_access_token
@@ -56,8 +56,7 @@ def get_existing_idol(connection: Db, idol_id: Annotated[int, Path(ge=1)]) -> di
     """
     idol = get_idol(connection, idol_id)
     if idol is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                            detail="아이돌을 찾을 수 없습니다")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="아이돌을 찾을 수 없습니다")
     return idol
 
 
@@ -66,18 +65,17 @@ ExistingIdol = Annotated[dict, Depends(get_existing_idol)]
 
 def require_manager(user: CurrentUser) -> None:
     if user["role"] != "manager":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
-                            detail="매니저 권한이 필요합니다")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="매니저 권한이 필요합니다")
 
 
 def get_settings() -> Settings:
-    return Settings()
+    return Settings(**{})
 
 
 SettingsDep = Annotated[Settings, Depends(get_settings, scope="lifespan")]
 
 
-def get_agent_registry(settings: SettingsDep) -> dict[int, Any]:
+def get_agent_registry(settings: SettingsDep) -> dict[int, AgentGraph]:
     initialize_database()
     connection = connect()
     try:
@@ -87,6 +85,4 @@ def get_agent_registry(settings: SettingsDep) -> dict[int, Any]:
     return build_agents(settings, [profile for profile in profiles if profile is not None])
 
 
-AgentRegistry = Annotated[
-    dict[int, Any], Depends(get_agent_registry, scope="lifespan")
-]
+AgentRegistry = Annotated[dict[int, AgentGraph], Depends(get_agent_registry, scope="lifespan")]

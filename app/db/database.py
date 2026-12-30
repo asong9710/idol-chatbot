@@ -52,9 +52,7 @@ def initialize_database() -> None:
             image_url TEXT,
             created_at TEXT NOT NULL
         )""")
-        connection.execute(
-            "CREATE INDEX IF NOT EXISTS idx_messages_owner_idol ON messages(user_id, idol_id, id)"
-        )
+        connection.execute("CREATE INDEX IF NOT EXISTS idx_messages_owner_idol ON messages(user_id, idol_id, id)")
         connection.execute("""CREATE TABLE IF NOT EXISTS photo_requests (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL REFERENCES users(id),
@@ -72,9 +70,18 @@ def initialize_database() -> None:
                 images = idol["image"] if isinstance(idol["image"], list) else [idol["image"]]
                 connection.execute(
                     "INSERT INTO idols VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (idol["idol_number"], idol["name"], json.dumps(images, ensure_ascii=False),
-                     idol["age"], idol["personality"], idol["speaking_style"], idol["world"],
-                     idol["look"], json.dumps(idol["likes"], ensure_ascii=False), idol["catchphrase"]),
+                    (
+                        idol["idol_number"],
+                        idol["name"],
+                        json.dumps(images, ensure_ascii=False),
+                        idol["age"],
+                        idol["personality"],
+                        idol["speaking_style"],
+                        idol["world"],
+                        idol["look"],
+                        json.dumps(idol["likes"], ensure_ascii=False),
+                        idol["catchphrase"],
+                    ),
                 )
             for schedule in schedules:
                 starts_at = schedule["starts_at"]
@@ -82,8 +89,13 @@ def initialize_database() -> None:
                     starts_at += ":00+09:00"
                 connection.execute(
                     "INSERT INTO schedules VALUES (?, ?, ?, ?, ?)",
-                    (schedule["schedule_number"], schedule["idol_number"], schedule["title"],
-                     schedule["kind"], starts_at),
+                    (
+                        schedule["schedule_number"],
+                        schedule["idol_number"],
+                        schedule["title"],
+                        schedule["kind"],
+                        starts_at,
+                    ),
                 )
         if connection.execute("SELECT 1 FROM users WHERE username = ?", ("manager",)).fetchone() is None:
             from app.core.security import hash_password

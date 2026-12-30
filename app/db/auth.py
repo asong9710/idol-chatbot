@@ -9,9 +9,7 @@ def get_user_by_username(connection: sqlite3.Connection, username: str) -> dict 
     return dict(row) if row is not None else None
 
 
-def create_user(
-    connection: sqlite3.Connection, username: str, password_hash: str, nickname: str
-) -> dict:
+def create_user(connection: sqlite3.Connection, username: str, password_hash: str, nickname: str) -> dict:
     cursor = connection.execute(
         "INSERT INTO users (username, password_hash, nickname, role) VALUES (?, ?, ?, 'fan')",
         (username, password_hash, nickname),
@@ -24,9 +22,7 @@ def create_user(
 
 
 def save_access_token(connection: sqlite3.Connection, token_hash: str, user_id: int) -> None:
-    connection.execute(
-        "INSERT INTO access_tokens (token_hash, user_id) VALUES (?, ?)", (token_hash, user_id)
-    )
+    connection.execute("INSERT INTO access_tokens (token_hash, user_id) VALUES (?, ?)", (token_hash, user_id))
     connection.commit()
 
 
