@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: quality-checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 저장소 코드 받기
+        uses: actions/checkout@v7.0.1
+
+      - name: Python과 uv 준비
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: |
+            pyproject.toml
+            uv.lock
+
+      - name: 잠금 파일 기준으로 의존성 설치
+        run: uv sync --locked --group dev
+
+      - name: 린트
+        run: uv run ruff check
+
+      - name: 포맷 확인
+        run: uv run ruff format --check
+
+      - name: 타입 검사
+        run: uv run mypy app
+
+      - name: 테스트
+        run: uv run pytest
