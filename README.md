@@ -246,8 +246,8 @@ idol-chatbot/
 - [x] PR 에서 검사가 실패하고 병합할 수 없는 화면을 캡처해 `outputs/` 에 저장하기
 - [x] 실패한 로그를 읽고, 내 컴퓨터에서 `uv run pytest` 로 같은 실패를 확인한 뒤, 틀리게 바꾼 코드를 되돌리고 commit 해 push 하기
 - [x] 검사가 통과한 화면을 캡처해 `outputs/` 에 저장하고, 05절의 기록과 06절의 확인까지 commit 해 push 하기
-- [ ] PR 을 병합하고, 저장소의 **Actions** 탭에서 main 에서 새로 실행된 검사도 통과하는지 보기
-- [ ] 터미널에서 `git switch main`, `git pull` 로 병합된 main 받기
+- [x] PR 을 병합하고, 저장소의 **Actions** 탭에서 main 에서 새로 실행된 검사도 통과하는지 보기
+- [x] 터미널에서 `git switch main`, `git pull` 로 병합된 main 받기
 
 ### 심화 1 개인정보가 든 메시지 막기
 
