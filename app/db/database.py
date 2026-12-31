@@ -1,19 +1,22 @@
 import json
+import os
 import sqlite3
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parents[2]
-DB_PATH = BASE_DIR / "idol.db"
+PERSISTENT_DIR = Path(os.environ.get("PERSISTENT_DIR", BASE_DIR))
+DB_PATH = PERSISTENT_DIR / "idol.db"
 
 
 def connect() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(DB_PATH, check_same_thread=False)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
 
 
-def initialize_database() -> None:
+def initialize_database(manager_password: str | None = None) -> None:
     connection = connect()
     try:
         connection.execute("""CREATE TABLE IF NOT EXISTS idols (
@@ -97,13 +100,18 @@ def initialize_database() -> None:
                         starts_at,
                     ),
                 )
-        if connection.execute("SELECT 1 FROM users WHERE username = ?", ("manager",)).fetchone() is None:
+        if manager_password is not None:
             from app.core.security import hash_password
 
-            connection.execute(
-                "INSERT INTO users (username, password_hash, nickname, role) VALUES (?, ?, ?, ?)",
-                ("manager", hash_password("manager1234"), "매니저", "manager"),
-            )
+            manager = connection.execute("SELECT id FROM users WHERE username = ?", ("manager",)).fetchone()
+            password_hash = hash_password(manager_password)
+            if manager is None:
+                connection.execute(
+                    "INSERT INTO users (username, password_hash, nickname, role) VALUES (?, ?, ?, ?)",
+                    ("manager", password_hash, "매니저", "manager"),
+                )
+            else:
+                connection.execute("UPDATE users SET password_hash = ? WHERE id = ?", (password_hash, manager[0]))
         connection.commit()
     except Exception:
         connection.rollback()

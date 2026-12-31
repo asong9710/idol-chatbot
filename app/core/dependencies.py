@@ -1,8 +1,9 @@
+import hmac
 import sqlite3
 from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Path, status
+from fastapi import Depends, Header, HTTPException, Path, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.agents.factory import AgentGraph, build_agents
@@ -75,8 +76,17 @@ def get_settings() -> Settings:
 SettingsDep = Annotated[Settings, Depends(get_settings, scope="lifespan")]
 
 
+def require_service_api_key(
+    settings: SettingsDep,
+    x_api_key: Annotated[str | None, Header(alias="X-API-Key")] = None,
+) -> None:
+    expected = settings.service_api_key
+    if expected is None or x_api_key is None or not hmac.compare_digest(x_api_key, expected.get_secret_value()):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="서비스 API 키가 필요합니다")
+
+
 def get_agent_registry(settings: SettingsDep) -> dict[int, AgentGraph]:
-    initialize_database()
+    initialize_database(settings.manager_password.get_secret_value())
     connection = connect()
     try:
         profiles = [get_idol(connection, item["id"]) for item in list_idols(connection)]

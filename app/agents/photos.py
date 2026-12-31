@@ -9,7 +9,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from app.db.database import BASE_DIR
+from app.db.database import PERSISTENT_DIR
 
 logger = logging.getLogger(__name__)
 CODEX_MODEL = "gpt-6-luna"
@@ -52,7 +52,7 @@ def generate_photo(profile_paths: list[Path], idol_look: str, scene: str) -> str
     if codex is None:
         raise PhotoGenerationError("Codex CLI를 찾을 수 없습니다")
 
-    photos_dir = BASE_DIR / "photos"
+    photos_dir = PERSISTENT_DIR / "photos"
     filename = f"{secrets.token_urlsafe(24)}.png"
     target = photos_dir / filename
     safe_scene = json.dumps(scene[:500], ensure_ascii=False)
