@@ -1,13 +1,13 @@
 from fastapi import APIRouter, Depends, status
 from pydantic import AwareDatetime, BaseModel, Field, field_validator
 
-from app.core.dependencies import Db, require_manager
+from app.core.dependencies import Db, require_manager, require_service_api_key
 from app.services.manager import register_schedule
 
 router = APIRouter(
     prefix="/manager",
     tags=["매니저"],
-    dependencies=[Depends(require_manager)],
+    dependencies=[Depends(require_service_api_key), Depends(require_manager)],
 )
 
 

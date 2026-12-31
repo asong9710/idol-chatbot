@@ -5,6 +5,8 @@ checkpoint.db*
 # 키와 가상환경
 .env
 .venv/
+idol.db*
+photos/
 
 # 파이썬과 검사 도구가 만드는 캐시
 __pycache__/

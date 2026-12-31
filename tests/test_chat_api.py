@@ -53,6 +53,17 @@ def test_invalid_or_revoked_token_is_rejected_before_agent_call(
 
 
 @pytest.mark.parametrize("post_request", [_post_sync, _post_stream], ids=["sync", "stream"])
+def test_authenticated_chat_without_service_api_key_is_rejected_before_agent_call(
+    client: TestClient, fake_agent: FakeAgent, post_request: PostRequest
+) -> None:
+    response = post_request(client, "1", {"Authorization": "Bearer valid-fan-one-token"})
+
+    assert response.status_code == 401
+    assert fake_agent.invoke_calls == 0
+    assert fake_agent.astream_calls == 0
+
+
+@pytest.mark.parametrize("post_request", [_post_sync, _post_stream], ids=["sync", "stream"])
 def test_missing_idol_is_rejected_before_agent_call(
     client: TestClient, fake_agent: FakeAgent, fan_one_headers: dict[str, str], post_request: PostRequest
 ) -> None:

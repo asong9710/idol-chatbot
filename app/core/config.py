@@ -4,6 +4,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     upstage_api_key: SecretStr
+    manager_password: SecretStr
+    service_api_key: SecretStr | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",

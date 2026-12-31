@@ -2,11 +2,11 @@ import json
 from collections.abc import AsyncIterable
 from typing import Annotated
 
-from fastapi import APIRouter, Path
+from fastapi import APIRouter, Depends, Path
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field, field_validator
 
-from app.core.dependencies import AgentRegistry, CurrentUser, Db, ExistingIdol
+from app.core.dependencies import AgentRegistry, CurrentUser, Db, ExistingIdol, require_service_api_key
 from app.services.chat import conversation_for_user, send_message, stream
 
 router = APIRouter(prefix="/idols/{idol_id}/messages", tags=["대화"])
@@ -21,7 +21,7 @@ class MessageRequest(BaseModel):
         return value.strip() if isinstance(value, str) else value
 
 
-@router.post("", responses={503: {"description": "모델 답변 실패"}})
+@router.post("", dependencies=[Depends(require_service_api_key)], responses={503: {"description": "모델 답변 실패"}})
 def create_message(
     connection: Db,
     user: CurrentUser,
@@ -41,7 +41,12 @@ def read_messages(
     return conversation_for_user(connection, user["id"], idol_id)
 
 
-@router.post("/stream", response_class=EventSourceResponse, responses={503: {"description": "모델 답변 실패"}})
+@router.post(
+    "/stream",
+    response_class=EventSourceResponse,
+    dependencies=[Depends(require_service_api_key)],
+    responses={503: {"description": "모델 답변 실패"}},
+)
 async def stream_message(
     connection: Db,
     user: CurrentUser,
