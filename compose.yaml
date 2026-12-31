@@ -1,11 +1,13 @@
+name: idol-chatbot
+
 services:
   app:
-    image: ghcr.io/arsong/idol-chatbot
+    image: ${APP_IMAGE:-ghcr.io/asong9710/idol-chatbot:latest}
     build:
       context: .
       args:
-        GIT_SHA: ${GIT_SHA:?Set GIT_SHA before building the image}
-        DEPLOYED_AT: ${DEPLOYED_AT:?Set DEPLOYED_AT before building the image}
+        GIT_SHA: ${GIT_SHA:-unknown}
+        DEPLOYED_AT: ${DEPLOYED_AT:-unknown}
     env_file:
       - .env
     environment:
