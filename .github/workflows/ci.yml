@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
@@ -42,7 +42,84 @@ jobs:
         run: uv run ruff format --check
 
       - name: 타입 검사
-        run: uv run mypy app
+        run: uv run mypy app scripts
 
       - name: 테스트
         run: uv run pytest
+
+  build-and-push:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: 저장소 코드 받기
+        uses: actions/checkout@v7.0.1
+
+      - name: GHCR 로그인
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+
+      - name: 커밋 SHA 이미지 빌드와 게시
+        env:
+          IMAGE: ghcr.io/asong9710/idol-chatbot
+        run: |
+          set -euo pipefail
+          docker build --build-arg GIT_SHA="$GITHUB_SHA" \
+            --build-arg DEPLOYED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --tag "$IMAGE:$GITHUB_SHA" .
+          docker push "$IMAGE:$GITHUB_SHA"
+
+      - name: GHCR 로그아웃
+        if: always()
+        run: docker logout ghcr.io
+
+  deploy:
+    needs: build-and-push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: 저장소 코드 받기
+        uses: actions/checkout@v7.0.1
+
+      - name: SSH 접속 준비
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$VM_HOST" && test -n "$VM_USER"
+          test -n "$VM_SSH_KEY" && test -n "$VM_KNOWN_HOSTS"
+          [[ "$VM_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$VM_USER" =~ ^[a-z_][a-zA-Z0-9_-]*$ ]]
+          umask 077
+          mkdir -p "$RUNNER_TEMP/idol-ssh"
+          printf '%s\n' "$VM_SSH_KEY" > "$RUNNER_TEMP/idol-ssh/key"
+          printf '%s\n' "$VM_KNOWN_HOSTS" > "$RUNNER_TEMP/idol-ssh/known_hosts"
+
+      - name: VM 배포와 상태 확인 및 실패 시 복구
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+        run: |
+          set -euo pipefail
+          ssh -i "$RUNNER_TEMP/idol-ssh/key" \
+            -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 \
+            -o ServerAliveCountMax=4 -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/idol-ssh/known_hosts" \
+            -l "$VM_USER" -- "$VM_HOST" \
+            "python3 - '$GITHUB_SHA' 'http://$VM_HOST:8001'" < scripts/deploy.py
+
+      - name: SSH 접속 파일 정리
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/idol-ssh"
